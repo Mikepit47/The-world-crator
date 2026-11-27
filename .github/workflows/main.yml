@@ -12,8 +12,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download game files
+      - name: Download repository
         uses: actions/checkout@v4
+
+      - name: Extract Android project
+        run: |
+          unzip -q the_world_crater_mobile_cloud_build.zip -d /tmp/game-project
+          PROJECT_DIR="$(dirname "$(find /tmp/game-project -name settings.gradle -type f | head -n 1)")"
+          test -n "$PROJECT_DIR"
+          cp -a "$PROJECT_DIR"/. .
+          test -d app
 
       - name: Set up Java
         uses: actions/setup-java@v5
