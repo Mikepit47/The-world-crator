@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#172b25">
+<title>The World Crater</title>
+<style>
+:root{--panel:#20372f;--panel2:#2d4b3e;--gold:#f3c76b;--cream:#fff4d6}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#14241f;color:var(--cream);font-family:system-ui,Arial,sans-serif;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;background:#294b38;image-rendering:pixelated}
+#top{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px}
+.pill{background:#172b25df;border:2px solid #63836c;border-radius:14px;padding:7px 11px;font-size:12px;box-shadow:0 3px 0 #0d1915}
+#stats{line-height:1.55}#biome{font-weight:800;color:var(--gold);font-size:14px}
+#rightTop{display:flex;gap:6px;pointer-events:auto}
+button{font:700 13px system-ui;color:var(--cream);background:var(--panel2);border:2px solid #78957b;border-radius:12px;padding:9px 11px;box-shadow:0 3px 0 #14251e;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #14251e}
+#hint{position:fixed;top:74px;left:50%;transform:translateX(-50%);background:#172b25d9;border:1px solid #78957b;border-radius:20px;padding:6px 12px;font-size:11px;white-space:nowrap;pointer-events:none}
+#bottom{position:fixed;bottom:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#controls{display:grid;grid-template-columns:46px 46px 46px;grid-template-rows:42px 42px 42px;gap:4px;pointer-events:auto}
+#controls button{padding:0;font-size:20px;background:#20372fdc}
+#up{grid-column:2;grid-row:1}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#actions{display:flex;gap:7px;pointer-events:auto;align-items:end}
+#actions button{min-width:64px;height:54px;font-size:12px;background:#694c2d;border-color:#c29a58}
+#actions button.primary{background:#315d48;border-color:#83b28c}
+#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,430px);max-height:78dvh;overflow:auto;background:#1b3029f5;border:3px solid #77977c;border-radius:20px;padding:16px;box-shadow:0 12px 50px #0009;display:none}
+#panel h2{margin:0 0 8px;color:var(--gold);font-size:21px}#panel p{font-size:13px;line-height:1.5;color:#e6e1c8}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.item{background:#2a473a;border:1px solid #64856c;border-radius:12px;padding:10px;font-size:12px}.item strong{display:block;font-size:14px;margin-bottom:3px}
+.item button{margin-top:7px;width:100%}#close{float:right;background:#69413b;border-color:#bd7e68}
+#toast{position:fixed;left:50%;bottom:128px;transform:translateX(-50%);background:#172b25ed;border:1px solid #9bb18b;border-radius:20px;padding:8px 14px;font-size:12px;display:none;white-space:nowrap;pointer-events:none}
+#inventory{font-size:12px;line-height:1.7;columns:2}
+#start{position:fixed;inset:0;background:linear-gradient(#14251acc,#14251ef2),radial-gradient(ellipse at center,#5d7951,#14251e);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#startCard{max-width:440px;background:#1c342bf2;border:3px solid #78977a;border-radius:24px;padding:24px;box-shadow:0 15px 50px #0008}
+#start h1{font-size:clamp(30px,8vw,48px);line-height:1;margin:4px 0 10px;color:#f4d17c;text-shadow:3px 4px #684a2c}
+#start .subtitle{font-size:14px;line-height:1.5;color:#e6e6ca}#start button{font-size:17px;padding:13px 24px;margin-top:12px;background:#4b8058;border-color:#a4c38d}
+.small{font-size:11px;color:#b9c9b0}
+@media(min-width:800px){#controls{opacity:.8}#hint{top:14px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="top">
+ <div class="pill" id="stats"><div id="biome">THE WORLD CRATER</div><div>❤ <span id="health">100</span> &nbsp; ◆ Day <span id="day">1</span></div><div id="quickInv">Wood 0 · Stone 0 · Fiber 0</div></div>
+ <div id="rightTop"><button onclick="openPanel('inventory')">🎒 Bag</button><button onclick="openPanel('craft')">⚒ Craft</button><button onclick="openPanel('build')">🏠 Build</button></div>
+</div>
+<div id="hint">Explore the crater · Gather resources · Build a home</div>
+<div id="bottom">
+ <div id="controls">
+  <button id="up">▲</button><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button>
+ </div>
+ <div id="actions"><button id="gather" class="primary">✋<br>Gather</button><button id="attack">⚔<br>Use</button></div>
+</div>
+<div id="toast"></div>
+<div id="panel"><button id="close" onclick="closePanel()">✕</button><div id="panelContent"></div></div>
+<div id="start"><div id="startCard">
+ <div style="font-size:48px">🌋🌿</div><h1>THE WORLD<br>CRATER</h1>
+ <div class="subtitle">A little world hidden inside a giant crater. Explore three wild biomes, gather materials, craft tools and build a home that is yours.</div>
+ <p class="small">Prototype build · Cartoon survival sandbox</p>
+ <button onclick="startGame()">ENTER THE CRATER</button>
+ <p class="small">Best played in landscape · Works in your mobile browser</p>
+ </div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1,started=false,paused=false,last=0,day=1,clock=0;
+const TILE=32, SIZE=100, CENTER=50, R=47;
+const player={x:50,y:50,hp:100,dir:{x:0,y:1},speed:5};
+const inv={wood:0,stone:0,fiber:0,food:0,sand:0,herb:0,hide:0};
+const tools={sword:false,spear:false,pickaxe:false,axe:false};
+const structures=[],nodes=[],animals=[];
+let keys={},move={x:0,y:0},cam={x:0,y:0},toastTimer=0;
+const biomeAt=(x,y)=>{
+ const dx=x-CENTER,dy=y-CENTER;
+ if(dx*dx+dy*dy>R*R)return 'cliff';
+ if(x<35)return 'desert';
+ if(x>66)return 'swamp';
+ return 'forest';
+};
+function rand(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+function inside(x,y){return (x-CENTER)**2+(y-CENTER)**2<R*R}
+function addNode(x,y,type){nodes.push({x,y,type,hp: type==='tree'?3:2})}
+for(let y=3;y<97;y++)for(let x=3;x<97;x++){
+ if(!inside(x,y))continue;
+ let b=biomeAt(x,y),r=rand(x*91+y*17);
+ if(b==='desert'){
+  if(r<.035)addNode(x,y,'cactus');else if(r<.075)addNode(x,y,'deadwood');else if(r<.105)addNode(x,y,'rock');else if(r<.12)addNode(x,y,'fiber');
+ }else if(b==='forest'){
+  if(r<.12)addNode(x,y,'tree');else if(r<.16)addNode(x,y,'rock');else if(r<.19)addNode(x,y,'fiber');
+ }else if(b==='swamp'){
+  if(r<.085)addNode(x,y,'swamptree');else if(r<.12)addNode(x,y,'herb');else if(r<.15)addNode(x,y,'rock');else if(r<.17)addNode(x,y,'fiber');
+ }
+}
+for(let i=0;i<30;i++){
+ let x=8+rand(i+200)*84,y=8+rand(i+400)*84,b=biomeAt(x,y);
+ if(b!=='cliff')animals.push({x,y,b,type:b==='desert'?'🦊':b==='forest'?'🦌':'🐸',dx:0,dy:0,t:rand(i+900)*4});
+}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function notify(s){let el=document.getElementById('toast');el.textContent=s;el.style.display='block';toastTimer=2.2}
+function updateUI(){
+ document.getElementById('health').textContent=Math.max(0,Math.round(player.hp));
+ document.getElementById('day').textContent=day;
+ document.getElementById('quickInv').textContent=`Wood ${inv.wood} · Stone ${inv.stone} · Fiber ${inv.fiber}`;
+ document.getElementById('biome').textContent=biomeAt(player.x,player.y).toUpperCase()+' BIOME';
+}
+function startGame(){document.getElementById('start').style.display='none';started=true;last=performance.now();notify('Welcome! Find a tree, rock or plant and tap Gather.');requestAnimationFrame(loop)}
+function closePanel(){document.getElementById('panel').style.display='none';paused=false}
+function openPanel(which){
+ paused=true;let c=document.getElementById('panelContent'),html='';
+ if(which==='inventory'){
+  html='<h2>🎒 Backpack</h2><p>Your gathered supplies.</p><div id="inventory">'+Object.entries(inv).map(([k,v])=>`${k[0].toUpperCase()+k.slice(1)}: <b>${v}</b>`).join('<br>')+'</div><p>Tools: '+Object.entries(tools).filter(x=>x[1]).map(x=>x[0]).join(', ')+'</p>';
+ }else if(which==='craft'){
+  html='<h2>⚒ Crafting</h2><p>Turn gathered materials into useful tools.</p><div class="grid">'+[
+   ['Axe','axe','🪓','3 wood + 2 stone','wood:3,stone:2'],
+   ['Pickaxe','pickaxe','⛏️','2 wood + 3 stone','wood:2,stone:3'],
+   ['Spear','spear','🔱','2 wood + 2 fiber','wood:2,fiber:2'],
+   ['Sword','sword','🗡️','2 wood + 4 stone','wood:2,stone:4']
+  ].map(a=>`<div class="item"><strong>${a[2]} ${a[0]}</strong>${a[3]}<button onclick="craft('${a[1]}','${a[4]}')">${tools[a[1]]?'Crafted':'Craft'}</button></div>`).join('')+
+  `<div class="item"><strong>🔥 Campfire</strong>4 wood + 2 stone<button onclick="craftBuild('campfire','wood:4,stone:2')">Craft</button></div><div class="item"><strong>🪑 Wooden chair</strong>3 wood<button onclick="craftBuild('chair','wood:3')">Craft</button></div></div>`;
+ }else{
+  html='<h2>🏠 Build menu</h2><p>Choose a structure, then tap an open spot nearby to place it. Structures are free in this early prototype once you have crafted them.</p><div class="grid">'+[
+   ['Wooden floor','floor','🟫'],['Small hut','hut','🏡'],['Storage chest','chest','📦'],['Fence','fence','🪵'],['Garden plot','plot','🌱']
+  ].map(a=>`<div class="item"><strong>${a[2]} ${a[0]}</strong><button onclick="selectBuild('${a[1]}')">Place</button></div>`).join('')+'</div>';
+ }
+ c.innerHTML=html;document.getElementById('panel').style.display='block';
+}
+window.openPanel=openPanel;window.closePanel=closePanel;
+window.craft=(tool,cost)=>{let ok=pay(cost);if(!ok){notify('Not enough materials.');return}tools[tool]=true;notify(tool+' crafted!');openPanel('craft');updateUI()};
+window.craftBuild=(type,cost)=>{if(!pay(cost)){notify('Not enough materials.');return}structures.push({x:Math.round(player.x+player.dir.x*2),y:Math.round(player.y+player.dir.y*2),type});notify(type+' placed nearby!');closePanel()};
+function pay(cost){let req=Object.fromEntries(cost.split(',').map(s=>s.split(':').map((v,i)=>i?+v:v)));if(Object.entries(req).some(([k,v])=>inv[k]<v))return false;Object.entries(req).forEach(([k,v])=>inv[k]-=v);return true}
+let buildChoice=null;
+window.selectBuild=(type)=>{buildChoice=type;closePanel();notify('Tap Gather to place '+type+' nearby.')};
+function nearbyNode(){return nodes.filter(n=>Math.hypot(n.x-player.x,n.y-player.y)<2.3).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0]}
+function gather(){
+ if(buildChoice){let x=Math.round(player.x+player.dir.x*2),y=Math.round(player.y+player.dir.y*2);if(!inside(x,y)){notify('You cannot build beyond the crater wall.');return}structures.push({x,y,type:buildChoice});notify(buildChoice+' placed!');buildChoice=null;return}
+ let n=nearbyNode();if(n){let gain=1;
+  if(n.type==='tree'||n.type==='deadwood'||n.type==='swamptree'){if(!tools.axe&&n.type==='tree'){notify('An axe will make chopping trees easier.');}inv.wood+=n.type==='deadwood'?2:1;inv.fiber+=n.type==='swamptree'?1:0}
+  else if(n.type==='rock'){inv.stone+=1}
+  else if(n.type==='cactus'){inv.fiber+=1;inv.food+=1}
+  else if(n.type==='fiber'){inv.fiber+=2}
+  else if(n.type==='herb'){inv.herb+=1}
+  n.hp--;if(n.hp<=0)nodes.splice(nodes.indexOf(n),1);notify('Gathered materials!');updateUI();return
+ }
+ let a=animals.find(a=>Math.hypot(a.x-player.x,a.y-player.y)<2.2);
+ if(a){inv.food+=1;inv.hide+=1;animals.splice(animals.indexOf(a),1);notify('Gathered food and hide.');updateUI();return}
+ notify('Move closer to a tree, rock, plant or animal.');
+}
+function useTool(){
+ let a=animals.find(a=>Math.hypot(a.x-player.x,a.y-player.y)<3);
+ if(a){if(!tools.sword&&!tools.spear){notify('Craft a spear or sword first.');return}animals.splice(animals.indexOf(a),1);inv.food+=2;inv.hide+=1;notify('Hunted! +2 food, +1 hide.');updateUI();return}
+ if(nearbyNode()){gather();return}notify('Nothing close enough to use a tool on.');
+}
+document.getElementById('gather').onclick=gather;document.getElementById('attack').onclick=useTool;
+function bindMove(id,x,y){let el=document.getElementById(id);let on=()=>{move={x,y}};let off=()=>{if(move.x===x&&move.y===y)move={x:0,y:0}};el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);on()});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,off))}
+bindMove('up',0,-1);bindMove('down',0,1);bindMove('left',-1,0);bindMove('right',1,0);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='e')gather();if(e.key===' ')useTool()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function terrain(x,y){
+ let b=biomeAt(x,y),v=rand(Math.floor(x)*31+Math.floor(y)*71);
+ if(b==='cliff')return '#4b4238';
+ if(b==='desert')return v<.18?'#d9b66e':v<.25?'#c9a45d':'#d4b36d';
+ if(b==='forest')return v<.18?'#477b4b':v<.25?'#3e7045':'#52864e';
+ return v<.18?'#52764b':v<.25?'#486c46':'#5a7a4d';
+}
+function drawTile(x,y,sx,sy){
+ let b=biomeAt(x,y),c=terrain(x,y);ctx.fillStyle=c;ctx.fillRect(sx,sy,TILE+1,TILE+1);
+ let r=rand(x*13+y*47);
+ if(b==='desert'&&r>.82){ctx.fillStyle='#b99355';ctx.fillRect(sx+8,sy+9,3,2);ctx.fillRect(sx+21,sy+23,4,2)}
+ if(b==='forest'&&r>.84){ctx.fillStyle='#75a35a';ctx.fillRect(sx+5,sy+8,3,3);ctx.fillRect(sx+23,sy+22,3,3)}
+ if(b==='swamp'&&r>.78){ctx.fillStyle='#345d4c';ctx.fillRect(sx+7,sy+8,13,7);ctx.fillStyle='#78936a';ctx.fillRect(sx+9,sy+9,5,2)}
+ // river through forest
+ if(x>39&&x<65&&Math.abs(y-(39+Math.sin(x*.23)*7))<1.25){ctx.fillStyle='#459fbd';ctx.fillRect(sx,sy,TILE,TILE);ctx.fillStyle='#9bd9d5';ctx.fillRect(sx+5,sy+8,10,2)}
+ // swamp pools
+ if(b==='swamp'&&r>.90){ctx.fillStyle='#567d52';ctx.fillRect(sx+3,sy+8,25,15);ctx.fillStyle='#a1ad65';ctx.fillRect(sx+8,sy+12,8,2)}
+ // oasis in desert
+ if(x>18&&x<29&&y>43&&y<55){ctx.fillStyle='#65b6c2';ctx.fillRect(sx,sy,TILE,TILE);ctx.fillStyle='#c8e6bd';ctx.fillRect(sx+4,sy+7,10,2)}
+}
+function drawNode(n,sx,sy){
+ ctx.save();ctx.translate(sx,sy);
+ if(n.type==='tree'||n.type==='swamptree'){ctx.fillStyle='#70482d';ctx.fillRect(12,13,8,18);ctx.fillStyle=n.type==='tree'?'#28683b':'#315d42';ctx.beginPath();ctx.arc(16,10,14,0,7);ctx.fill();ctx.beginPath();ctx.arc(7,14,8,0,7);ctx.fill();ctx.beginPath();ctx.arc(24,14,8,0,7);ctx.fill()}
+ else if(n.type==='deadwood'){ctx.strokeStyle='#76513a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(16,30);ctx.lineTo(16,5);ctx.moveTo(16,13);ctx.lineTo(6,4);ctx.moveTo(16,18);ctx.lineTo(26,9);ctx.stroke()}
+ else if(n.type==='cactus'){ctx.fillStyle='#36864c';ctx.fillRect(12,5,9,26);ctx.fillRect(5,13,8,5);ctx.fillRect(5,8,4,10);ctx.fillRect(20,17,8,5);ctx.fillRect(24,11,4,11)}
+ else if(n.type==='rock'){ctx.fillStyle='#777b76';ctx.beginPath();ctx.moveTo(4,27);ctx.lineTo(7,12);ctx.lineTo(17,5);ctx.lineTo(28,13);ctx.lineTo(27,28);ctx.fill();ctx.fillStyle='#a8aaa0';ctx.fillRect(10,13,7,3)}
+ else if(n.type==='fiber'||n.type==='herb'){ctx.strokeStyle=n.type==='herb'?'#b1c76b':'#7ba75b';ctx.lineWidth=3;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(16,30);ctx.lineTo(5+i*7,9+(i%2)*5);ctx.stroke()}}
+ ctx.restore()
+}
+function drawStructure(s,sx,sy){
+ ctx.save();ctx.translate(sx,sy);
+ if(s.type==='hut'){ctx.fillStyle='#8d603a';ctx.fillRect(3,14,27,18);ctx.fillStyle='#b47a43';ctx.beginPath();ctx.moveTo(0,15);ctx.lineTo(16,1);ctx.lineTo(33,15);ctx.fill();ctx.fillStyle='#49352a';ctx.fillRect(13,21,7,11)}
+ else if(s.type==='floor'){ctx.fillStyle='#a97846';ctx.fillRect(2,9,29,20);ctx.strokeStyle='#684a31';ctx.strokeRect(2,9,29,20);ctx.beginPath();ctx.moveTo(2,19);ctx.lineTo(31,19);ctx.stroke()}
+ else if(s.type==='chest'){ctx.fillStyle='#9c6533';ctx.fillRect(5,12,23,18);ctx.fillStyle='#d9ad54';ctx.fillRect(5,12,23,5);ctx.fillRect(15,17,3,6)}
+ else if(s.type==='fence'){ctx.fillStyle='#ad7a45';ctx.fillRect(3,8,5,24);ctx.fillRect(24,8,5,24);ctx.fillRect(3,13,26,4);ctx.fillRect(3,23,26,4)}
+ else if(s.type==='plot'){ctx.fillStyle='#765235';ctx.fillRect(3,14,27,16);ctx.fillStyle='#5c9a48';ctx.fillRect(14,6,4,14);ctx.fillRect(8,9,8,3);ctx.fillRect(17,12,8,3)}
+ else if(s.type==='campfire'){ctx.fillStyle='#795037';ctx.fillRect(5,22,23,5);ctx.fillStyle='#f18b32';ctx.beginPath();ctx.moveTo(16,3);ctx.lineTo(25,22);ctx.lineTo(16,18);ctx.lineTo(8,22);ctx.fill()}
+ else if(s.type==='chair'){ctx.fillStyle='#a97846';ctx.fillRect(9,11,15,5);ctx.fillRect(9,15,4,14);ctx.fillRect(21,15,4,14);ctx.fillRect(9,5,4,12)}
+ ctx.restore()
+}
+function drawAnimal(a,sx,sy){ctx.font='22px serif';ctx.textAlign='center';ctx.fillText(a.type,sx+16,sy+24)}
+function drawPlayer(sx,sy){ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(sx+16,sy+29,10,4,0,0,7);ctx.fill();ctx.fillStyle='#e8b78b';ctx.beginPath();ctx.arc(sx+16,sy+11,8,0,7);ctx.fill();ctx.fillStyle='#3e6b9c';ctx.fillRect(sx+8,sy+18,16,12);ctx.fillStyle='#573b2e';ctx.fillRect(sx+9,sy+3,14,5);ctx.fillStyle='#f6e6c8';ctx.fillRect(sx+12,sy+10,2,2);ctx.fillRect(sx+19,sy+10,2,2)}
+function drawCraterEdge(){
+ ctx.save();ctx.strokeStyle='#79644d';ctx.lineWidth=22;ctx.beginPath();ctx.arc((CENTER-cam.x)*TILE+W/2,(CENTER-cam.y)*TILE+H/2,R*TILE,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle='#b28a5c';ctx.lineWidth=5;ctx.beginPath();ctx.arc((CENTER-cam.x)*TILE+W/2,(CENTER-cam.y)*TILE+H/2,R*TILE,0,Math.PI*2);ctx.stroke();ctx.restore()
+}
+function render(){
+ ctx.clearRect(0,0,W,H);let scale=Math.min(W/900,H/650,1.5),tile=TILE*scale;
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(scale,scale);
+ cam.x=player.x;cam.y=player.y;
+ let minX=Math.floor(player.x-W/(2*tile))-2,maxX=Math.ceil(player.x+W/(2*tile))+2;
+ let minY=Math.floor(player.y-H/(2*tile))-2,maxY=Math.ceil(player.y+H/(2*tile))+2;
+ // World uses fixed 32px tiles; camera scale only scales drawing
+ for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+  let sx=(x-player.x)*TILE,sy=(y-player.y)*TILE;
+  if(inside(x,y))drawTile(x,y,sx,sy);else{ctx.fillStyle='#26332d';ctx.fillRect(sx,sy,TILE,TILE)}
+ }
+ for(let n of nodes){if(Math.abs(n.x-player.x)<W/(2*TILE)+2&&Math.abs(n.y-player.y)<H/(2*TILE)+2)drawNode(n,(n.x-player.x)*TILE,(n.y-player.y)*TILE)}
+ for(let s of structures)drawStructure(s,(s.x-player.x)*TILE,(s.y-player.y)*TILE);
+ for(let a of animals)drawAnimal(a,(a.x-player.x)*TILE,(a.y-player.y)*TILE);
+ drawPlayer(-16,-16);
+ // waterfall landmark
+ let wx=48,wy=31,sx=(wx-player.x)*TILE,sy=(wy-player.y)*TILE;
+ ctx.fillStyle='#8b8c81';ctx.fillRect(sx-22,sy-16,44,20);ctx.fillStyle='#69c2d4';ctx.fillRect(sx-14,sy+4,28,48);ctx.fillStyle='#b9edf0';ctx.fillRect(sx-7,sy+5,5,43);ctx.fillRect(sx+7,sy+8,3,35);
+ // biome labels
+ ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff2c6';ctx.shadowColor='#27372b';ctx.shadowBlur=4;
+ ctx.fillText('DESERT',-510,-180);ctx.fillText('THE GREAT FOREST',0,-210);ctx.fillText('MISTY SWAMP',510,-180);ctx.shadowBlur=0;
+ ctx.restore();
+ // mist drift over swamp side
+ if(biomeAt(player.x,player.y)==='swamp'){ctx.fillStyle='#d6e2c51c';for(let i=0;i<5;i++){let x=(i*137+clock*9)%(W+180)-90;ctx.beginPath();ctx.ellipse(x,H*.35+i*55,95,13,0,0,7);ctx.fill()}}
+}
+function loop(now){if(!started)return;let dt=Math.min((now-last)/1000,.05);last=now;if(!paused){
+ clock+=dt;if(clock>180){clock=0;day++;updateUI()}
+ let dx=move.x+(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0),dy=move.y+(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0);
+ let len=Math.hypot(dx,dy);if(len){dx/=len;dy/=len;player.dir={x:dx,y:dy};let nx=player.x+dx*player.speed*dt,ny=player.y+dy*player.speed*dt;if(inside(nx,ny)){player.x=nx;player.y=ny}}
+ animals.forEach(a=>{a.t-=dt;if(a.t<=0){a.dx=(rand(a.x*13+a.y*9+clock)-.5)*.7;a.dy=(rand(a.y*7+a.x*3+clock)-.5)*.7;a.t=2+rand(a.x+a.y+clock)*3}let nx=a.x+a.dx*dt,ny=a.y+a.dy*dt;if(inside(nx,ny)&&Math.hypot(nx-player.x,ny-player.y)>2){a.x=nx;a.y=ny}});
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').style.display='none'}
+ }
+ render();requestAnimationFrame(loop)}
+window.startGame=startGame;
+updateUI();
+})();
+</script>
+</body>
+</html>
